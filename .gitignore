@@ -1,0 +1,12 @@
+# Godot
+.godot/
+*.import
+build/
+android/build/
+*.apk
+*.aab
+*.keystore
+*.jks
+keystore.properties
+# Never commit signing material
+release.keystore

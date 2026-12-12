@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://brackrisedebug"]
+
+[ext_resource type="Script" path="res://tests/debug_money.gd" id="1_d"]
+
+[node name="DebugMoney" type="Node"]
+script = ExtResource("1_d")
