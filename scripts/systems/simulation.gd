@@ -180,11 +180,7 @@ static func compute_stats(s: Dictionary) -> Dictionary:
 		ai_income *= Game.market_mod("ai", 1.0)
 
 	var expense := 0.0
-	var salary_per_hr: float = 120.0 / 60.0  # staff salaries are per game hour below
-	for role in s.staff:
-		var st: Dictionary = s.staff[role]
-		salary_per_hr += float(st.count) * float(DB.STAFF[role]["salary"]) * (0.6 + float(st.salary))
-	var staff_cost := salary_per_hr * 4.0
+	var staff_cost: float = StaffSys.total_salary_hour(s)
 	expense += staff_cost
 	expense += demand_kw * price * 6.0
 	expense += float(s.insurance) * 900.0
@@ -192,7 +188,6 @@ static func compute_stats(s: Dictionary) -> Dictionary:
 	expense += float(s.warehouse.cap_lvl) * 25.0
 	for l in s.loans:
 		expense += float(l.payment)
-	expense -= float(s.buildings.rd) * 0.0
 	var tax: float = float(loc.tax)
 	var net := income * (1.0 - tax) + ai_income - expense
 

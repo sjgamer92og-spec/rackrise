@@ -8,9 +8,11 @@ var s: Dictionary = {}
 var stats: Dictionary = {}
 var world_time := 0.0
 var paused := false
+var speed := 1.0
 var loaded := false
 
 var _tick_acc := 0.0
+var _credit_acc := 0.0
 var _autosave := 0.0
 var _slow_acc := 0.0
 var _loan_acc := 0.0
@@ -159,9 +161,10 @@ func _process(delta: float) -> void:
 	if not loaded or s.is_empty():
 		return
 	if not paused:
-		world_time += delta
-		s.stats.playtime = float(s.stats.playtime) + delta
-		_tick_acc += delta
+		var frame: float = delta * speed
+		world_time += frame
+		s.stats.playtime = float(s.stats.playtime) + frame
+		_tick_acc += frame
 		var guard := 0
 		while _tick_acc >= 0.25 and guard < 16:
 			_tick_acc -= 0.25
@@ -210,7 +213,14 @@ func tick(dt: float) -> void:
 		track_mission(s, "earn", earned)
 	if float(s.money) < 0.0:
 		s.money = 0.0
-		credit_hit(1)
+		# A company running at a loss loses credit slowly, not every tick.
+		_credit_acc += dt
+		if _credit_acc >= 60.0:
+			_credit_acc = 0.0
+			credit_hit(10)
+			Bus.alert.emit("Negative cash flow. Credit score dropped 10 points.", "bad")
+	else:
+		_credit_acc = 0.0
 
 	# --- uptime -----------------------------------------------------------
 	var down: bool = bool(stats.shutdown) or bool(stats.overload) or float(stats.bw_used) > float(stats.bw)
@@ -677,16 +687,49 @@ func prestige() -> String:
 	return "Prestige into Tier %d." % tier
 
 
+## Pause and speed control. Speed multiplies game time only.
+func toggle_pause() -> bool:
+	paused = not paused
+	Bus.state_changed.emit()
+	return paused
+
+
+func cycle_speed() -> float:
+	speed = 1.0 if speed >= 3.0 else speed + 1.0
+	Bus.state_changed.emit()
+	return speed
+
+
 func sell_company() -> String:
 	if int(s.level) < 20:
 		return "Buyers appear at level 20."
 	var payout: float = float(stats.get("score", 0.0)) * 120.0 + 250000.0
-	s.money = float(s.money) + payout
-	s.sold = true
-	Bus.notify.emit("Company sold for %s. New Game+ is open." % DB.fmt_money(payout), "good")
 	var tier: int = int(s.prestige.tier) + 1
-	s.prestige.tier = tier
-	s.prestige.mult = 1.0 + tier * 0.25
+	var mult: float = 1.0 + tier * 0.25
+	var keep := {
+		"prestige": {"tier": tier, "mult": mult, "total": int(s.prestige.total) + 1},
+		"achievements": s.achievements.duplicate(),
+		"blueprints": s.blueprints.duplicate(true),
+		"tutorials": s.tutorials.duplicate(true),
+		"settings": s.settings.duplicate(true),
+		"company_name": s.company_name,
+	}
+	var research_keep: Array = s.research.done.duplicate()
+	# New Game+: the buyer takes the company, you keep your meta progress and
+	# start a fresh operation with the payout as capital.
+	s = new_state()
+	for k in keep:
+		s[k] = keep[k]
+	s.research.done = research_keep
+	s.money = payout
+	RivalsSys.init(s)
+	Progression.ensure_daily(s)
+	world_time = 0.0
+	stats = Simulation.compute_stats(s)
+	save_now()
+	Bus.notify.emit("Company sold for %s. New Game+ at Tier %d (x%.2f income)." % [DB.fmt_money(payout), tier, mult], "good")
+	Bus.state_changed.emit()
+	Progression.check_achievements(s)
 	return "Sold for %s. Prestige tier %d." % [DB.fmt_money(payout), tier]
 
 

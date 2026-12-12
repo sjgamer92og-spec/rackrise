@@ -86,7 +86,8 @@ if [ -x "$APKSIGNER" ]; then
 fi
 AAPT="$SDK/build-tools/34.0.0/aapt2"
 if [ -x "$AAPT" ]; then
-  "$AAPT" dump badging "$OUT" | head -8
+  # sed reads all input, so pipefail does not abort the build like head can.
+  "$AAPT" dump badging "$OUT" | sed -n '1,8p'
 fi
 ls -lh "$OUT"
 echo "Signed APK ready: $OUT"

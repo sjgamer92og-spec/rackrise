@@ -5,8 +5,22 @@ A native Android tycoon game built with **Godot 4.4.1 (GDScript)** and the
 with an orthographic isometric camera; all menus are Godot `Control` nodes.
 No HTML, no WebView, no external art or audio assets.
 
-**APK:** `build/RackRise.apk` — signed release build, min SDK 24, target SDK 35,
-arm64-v8a + armeabi-v7a.
+**APK:** `build/RackRise.apk` — signed release build (v1.0.1), min SDK 24,
+target SDK 35, arm64-v8a + armeabi-v7a.
+
+## 1.0.1 changes
+
+* The camera no longer jumps back to the hall centre when you buy something or
+  tap a rack. It moves only when the hall count changes or you press CENTER.
+* The credit score falls 10 points per game minute while the company runs at a
+  loss, not every simulation tick.
+* The payroll shown on the Staff screen is now the exact expense the simulation
+  charges.
+* The security minigame always sends all 10 packets.
+* The daily "resolve support tickets" mission now counts resolved tickets.
+* Selling the company now starts a real New Game+ with the payout as capital.
+* ESC and the back gesture no longer run the close action twice.
+* New: game speed 1x/2x/3x and a PAUSE button in the hall toolbar.
 
 ---
 
@@ -66,7 +80,8 @@ environment variables so no secret is stored in the repository.
 ## 2. Play
 
 * **Hall** — tap a rack to inspect it, drag to pan, pinch or use `+`/`-` to
-  zoom, long-press for the info card. `EXPAND HALL` grows the floor.
+  zoom, long-press for the info card. `EXPAND HALL` grows the floor. `1x`/`2x`/`3x`
+  changes game speed and `PAUSE` stops the simulation clock.
 * **Clients** — accept offers, watch the SLA, answer support tickets.
 * **Shop** — hardware, cooling, power, halls and new locations.
 * **Staff** — hire, salary slider (0–200%), training, morale/burnout.
@@ -110,7 +125,7 @@ scripts/
     ui_theme.gd, hud.gd, panel_*.gd, overlays.gd, spark_graph.gd
   main.gd            builds 3D + UI, applies quality settings
 tests/
-  test_runner.tscn   64 logic assertions (headless)
+  test_runner.tscn   73 logic assertions (headless)
   ui_smoke.tscn      builds the real scene and opens every panel
 ```
 

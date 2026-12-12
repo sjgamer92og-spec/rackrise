@@ -112,8 +112,12 @@ static func tick(s: Dictionary, dt: float) -> void:
 			break
 
 
+## Real payroll per game hour: base operations payroll plus every employee.
+## Simulation.compute_stats uses this exact value, so the Staff screen and the
+## expense line always agree.
 static func total_salary_hour(s: Dictionary) -> float:
-	var total := 0.0
+	var total := 8.0
 	for role in s.staff:
-		total += float(DB.STAFF[role]["salary"]) * (0.6 + float(s.staff[role].salary))
+		var st: Dictionary = s.staff[role]
+		total += float(st.count) * float(DB.STAFF[role]["salary"]) * (0.6 + float(st.salary)) * 4.0
 	return total

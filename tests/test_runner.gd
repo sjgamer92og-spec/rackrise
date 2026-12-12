@@ -22,6 +22,7 @@ func _ready() -> void:
 	_test_prestige()
 	_test_challenge()
 	_test_misc()
+	_test_fixes()
 	print("TESTS_DONE fails=%d checks=%d" % [fails, checks])
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -251,3 +252,49 @@ func _test_misc() -> void:
 	ok(not TutorialSys.get_def("intro").is_empty(), "tutorial definitions load")
 	ok(DB.EVENTS.size() >= 10, "event table populated")
 	ok(DB.RESEARCH.size() >= 20, "research tree populated")
+
+
+func _test_fixes() -> void:
+	Game.reset_save()
+	Game.s.level = 8
+	Game.s.money = 100000.0
+	StaffSys.hire(Game.s, "security_manager")
+	Game.stats = Simulation.compute_stats(Game.s)
+	ok(absf(StaffSys.total_salary_hour(Game.s) - float(Game.stats.staff_cost_h)) < 0.01,
+		"staff screen payroll matches the expense line")
+
+	# A daily ticket mission can now complete.
+	Game.s.missions.items = [{"id": "tickets", "target": 1.0, "progress": 0.0,
+		"reward": 10.0, "claimed": false, "text": "Resolve 1 support ticket"}]
+	ContractsSys.maybe_ticket(Game.s, 1000.0)
+	if Game.s.tickets.is_empty():
+		Game.s.tickets.append({"id": "tk1", "client": "Test", "cid": "website", "kind": "slow",
+			"text": "Slow", "age": 0.0, "severity": 1.0})
+	ContractsSys.handle_ticket(Game.s, String(Game.s.tickets[0].id), "fix")
+	ok(float(Game.s.missions.items[0].progress) >= 1.0, "ticket mission tracks resolved tickets")
+
+	# Credit score falls slowly while broke, not every tick.
+	Game.reset_save()
+	Game.s.money = 0.0
+	var credit_before: int = int(Game.s.credit)
+	for i in range(40):
+		Game.tick(0.25)
+	ok(int(Game.s.credit) >= credit_before - 10, "broke company keeps most of its credit for a minute")
+
+	# Pause and speed control affect game time only.
+	Game.paused = false
+	Game.speed = 1.0
+	ok(Game.toggle_pause(), "pause turns on")
+	ok(not Game.toggle_pause(), "pause turns off")
+	ok(Game.cycle_speed() == 2.0, "speed cycles to 2x")
+	Game.speed = 1.0
+
+	# Selling starts a real New Game+ instead of leaving the company untouched.
+	Game.reset_save()
+	Game.s.level = 20
+	Game.stats = Simulation.compute_stats(Game.s)
+	var tier_before: int = int(Game.s.prestige.tier)
+	var sold := Game.sell_company()
+	ok(sold.begins_with("Sold"), "sell company returns a result: " + sold)
+	ok(int(Game.s.prestige.tier) == tier_before + 1, "sell raises the prestige tier")
+	ok(int(Game.s.level) == 1 and float(Game.s.money) > 0.0, "sell starts a fresh company with capital")

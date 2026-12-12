@@ -20,6 +20,7 @@ var _led_mm: MultiMeshInstance3D
 var _rack_positions: Array[Vector3] = []
 var _last_signature := ""
 var _last_quality := 1
+var _last_halls := -1
 var _prop_root: Node3D
 var _led_mat: StandardMaterial3D
 var _time := 0.0
@@ -253,7 +254,14 @@ func _rebuild() -> void:
 		mark.position = _rack_positions[selected] + Vector3(0, 1.75, 0)
 		world.add_child(mark)
 
-	pivot = Vector3((halls - 1) * 7.5, 0.6, 0)
+	# Only frame the hall when its count changes. Purchases and rack taps must
+	# not move the camera the player has panned to.
+	if halls != _last_halls:
+		_last_halls = halls
+		pivot.x = (halls - 1) * 7.5
+		pivot.z = 0.6
+	pivot.x = clampf(pivot.x, -6.0, (halls - 1) * 15.0 + 6.0)
+	pivot.z = clampf(pivot.z, -7.0, 4.0)
 	_update_camera()
 
 

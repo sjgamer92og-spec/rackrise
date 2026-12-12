@@ -11,6 +11,7 @@ var _mg_hits := 0
 var _mg_total := 10
 var _mg_time := 10.0
 var _mg_spawn := 0.0
+var _mg_spawned := 0
 var _mg_active := false
 var _mg_bar: ProgressBar
 var _mg_label: Label
@@ -208,6 +209,7 @@ func show_minigame(ev: Dictionary) -> void:
 	_mg_hits = 0
 	_mg_time = 10.0
 	_mg_spawn = 0.2
+	_mg_spawned = 0
 	_mg_total = 10
 
 	var root := Control.new()
@@ -256,22 +258,17 @@ func _process(delta: float) -> void:
 	_mg_spawn -= delta
 	if _mg_bar != null and is_instance_valid(_mg_bar):
 		_mg_bar.value = clampf(_mg_time / 10.0 * 100.0, 0.0, 100.0)
-	if _mg_spawn <= 0.0 and _mg_hits + _missed() < _mg_total:
+	if _mg_spawn <= 0.0 and _mg_spawned < _mg_total:
 		_mg_spawn = 0.85
 		_spawn_packet()
 	if _mg_time <= 0.0:
 		_finish_minigame(float(_mg_hits) / float(_mg_total))
 
 
-func _missed() -> int:
-	if _mg_area == null or not is_instance_valid(_mg_area):
-		return 0
-	return _mg_area.get_child_count()
-
-
 func _spawn_packet() -> void:
 	if _mg_area == null or not is_instance_valid(_mg_area):
 		return
+	_mg_spawned += 1
 	var b := Button.new()
 	b.text = "BLOCK"
 	b.custom_minimum_size = Vector2(110, 54)

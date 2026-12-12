@@ -263,6 +263,7 @@ static func handle_ticket(s: Dictionary, ticket_id: String, action: String) -> S
 				return "Not enough money."
 			s.money = float(s.money) - cost
 			s.stats.tickets_done = int(s.stats.tickets_done) + 1
+			Game.track_mission(s, "tickets", 1.0)
 			Game.add_reputation(0.8)
 			Game.ticket_satisfaction(s, t.client, 3.0)
 			s.tickets.remove_at(i)
@@ -270,6 +271,7 @@ static func handle_ticket(s: Dictionary, ticket_id: String, action: String) -> S
 		elif action == "compensate":
 			s.money = float(s.money) - 600.0
 			s.stats.tickets_done = int(s.stats.tickets_done) + 1
+			Game.track_mission(s, "tickets", 1.0)
 			Game.add_reputation(-0.2)
 			Game.ticket_satisfaction(s, t.client, 1.0)
 			s.tickets.remove_at(i)
@@ -296,6 +298,7 @@ static func tick_tickets(s: Dictionary, dt: float) -> void:
 			if float(s.money) >= cost:
 				s.money = float(s.money) - cost
 				s.stats.tickets_done = int(s.stats.tickets_done) + 1
+				Game.track_mission(s, "tickets", 1.0)
 				Game.add_reputation(0.3)
 				Game.ticket_satisfaction(s, t.client, 2.0)
 				s.tickets.remove_at(0)

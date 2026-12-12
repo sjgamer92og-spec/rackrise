@@ -43,6 +43,8 @@ var _hall_contracts: Label
 var _hall_build: Label
 var _hall_event: Label
 var _toolbar: HBoxContainer
+var _speed_btn: Button
+var _pause_btn: Button
 var _safe: MarginContainer
 var _hidden := false
 var _tutorial_queue: Array = []
@@ -270,6 +272,14 @@ func _build_hall_tools() -> void:
 	_toolbar.add_child(b_expand)
 	var b_photo := UITheme.small_button("PHOTO", func(): overlays.open_photo(), UITheme.VIOLET)
 	_toolbar.add_child(b_photo)
+	_speed_btn = UITheme.small_button("%dx" % int(Game.speed), _cycle_speed, UITheme.GOOD)
+	_speed_btn.custom_minimum_size = Vector2(52, 46)
+	_speed_btn.name = "SpeedButton"
+	_toolbar.add_child(_speed_btn)
+	_pause_btn = UITheme.small_button("PAUSE", _toggle_pause, UITheme.WARN)
+	_pause_btn.custom_minimum_size = Vector2(84, 46)
+	_pause_btn.name = "PauseButton"
+	_toolbar.add_child(_pause_btn)
 
 
 func _build_hall_info() -> void:
@@ -462,9 +472,10 @@ func _sheet_title(tab: String) -> String:
 func _clear_content() -> void:
 	if active_panel != null and is_instance_valid(active_panel):
 		active_panel.queue_free()
-		active_panel = null
+	active_panel = null
 	for c in _content.get_children():
-		c.queue_free()
+		if not c.is_queued_for_deletion():
+			c.queue_free()
 
 
 func close_sheet() -> void:
@@ -711,7 +722,22 @@ func _replay_tutorial() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		back()
+
+
+func _cycle_speed() -> void:
+	Game.cycle_speed()
+	if _speed_btn != null:
+		_speed_btn.text = "%dx" % int(Game.speed)
+	toast("Game speed %dx." % int(Game.speed), "info")
+
+
+func _toggle_pause() -> void:
+	var p := Game.toggle_pause()
+	if _pause_btn != null:
+		_pause_btn.text = "RESUME" if p else "PAUSE"
+	toast("Game paused." if p else "Game running.", "warn" if p else "info")
 
 
 func back() -> void:
